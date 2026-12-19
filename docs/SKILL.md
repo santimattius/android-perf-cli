@@ -31,6 +31,7 @@ self-contained executable, no JVM required) and as a fat JAR invocable via
 | `perf run`       | Monitor a live app session; collect metrics; write a Markdown report.   | No (Markdown file only)         |
 | `perf analyze`   | Analyze an offline Perfetto trace via `trace_processor`.                | Yes — `--output json` on stdout |
 | `perf history`   | Show rolling history of past `perf run` sessions for a package.         | No                              |
+| `perf guardian`  | Install the Android performance skill and persona into a repository.    | No                              |
 | `perf version`   | Print the installed version string.                                     | No                              |
 
 ---
@@ -206,6 +207,52 @@ perf history --package com.example.app --window 10
 
 ---
 
+### perf guardian
+
+Install the Guardian agent skills and personas into a repository. Currently supports `install`
+for the `claude` and `codex` targets.
+
+**Synopsis**
+
+```
+perf guardian install --target <claude|codex> [--directory <repo>]
+```
+
+**Key flags**
+
+| Flag | Type | Purpose |
+|------|------|---------|
+| `--target <claude\|codex>` | choice (required) | Coding agent to install for. One value per run. |
+| `--directory <path>` | dir path | Repository to install into. Must exist. Default: current directory. |
+
+Installs five skills (`android-performance`, `android-anr-triage`, `android-startup-budget`,
+`android-jank-review`, `android-memory-leak-review`) and five personas (`android-performance-guardian`,
+`anr-auditor`, `startup-auditor`, `jank-auditor`, `leak-auditor`), plus the receipt
+`.guardian-manifest.json`. Installed and unchanged paths are listed on stdout.
+
+| Target | Skills | Personas | Other |
+|--------|--------|----------|-------|
+| `claude` | `.claude/skills/<id>/SKILL.md` | `.claude/agents/<id>.md` | |
+| `codex` | `.agents/skills/<id>/SKILL.md` | `.codex/agents/<id>.toml` | marked block in `AGENTS.md` |
+
+For `codex`, only the region between the `perf-guardian` begin and end markers in `AGENTS.md` is
+managed; the rest of the file is preserved. Installing a second target does not disturb the first.
+
+Exit behavior: `0` on success, including a repeat install with nothing to change. `1` when a
+destination file exists but is not owned by Guardian, an owned file or `AGENTS.md` region was
+modified since it was installed, the `AGENTS.md` markers are damaged (nothing is written; the cause
+is on stderr), on a filesystem error, or on a usage error such as a missing or unsupported
+`--target` or a `--directory` that does not exist (Clikt usage errors exit `1` for this command,
+not `2`). There is no `--force`.
+
+**Example**
+
+```bash
+perf guardian install --target codex --directory ./my-app
+```
+
+---
+
 ### perf version
 
 Print the installed version string. No flags.
@@ -235,6 +282,7 @@ perf version
 - `--min-score` gate failed (`perf run`).
 - Confirmed ANR, crash, or LMK event detected with `--exit-signals` active (`perf run`).
 - ADB device missing or ambiguous (no device connected, or multiple devices with no `--serial`).
+- `perf guardian install` collision: destination is unowned or was modified after install.
 
 **Output stream rules**
 

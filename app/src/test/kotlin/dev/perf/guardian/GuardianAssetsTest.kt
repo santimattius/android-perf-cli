@@ -26,23 +26,64 @@ class GuardianAssetsTest {
     }
 
     @Test
-    fun `loadCatalog returns empty roster for PR1 spike`() {
+    fun `loadCatalog ships the general skill plus four specialized skills with matching personas`() {
         val catalog = GuardianAssets.loadCatalog()
-        assertEquals(emptyList(), catalog.skills, "PR1 ships an empty skills roster")
-        assertEquals(emptyList(), catalog.personas, "PR1 ships an empty personas roster")
-        assertEquals(emptyList(), catalog.docSnippets, "PR1 ships an empty docSnippets roster")
+        assertEquals(
+            listOf(
+                "android-performance",
+                "android-anr-triage",
+                "android-startup-budget",
+                "android-jank-review",
+                "android-memory-leak-review",
+            ),
+            catalog.skills.map { it.id },
+        )
+        assertEquals(
+            listOf(
+                "android-performance-guardian",
+                "anr-auditor",
+                "startup-auditor",
+                "jank-auditor",
+                "leak-auditor",
+            ),
+            catalog.personas.map { it.id },
+        )
+        assertEquals(listOf("codex-agents-md"), catalog.docSnippets.map { it.id })
     }
 
     // ── catalogResourcePaths() derives paths from catalog entries ────────────
 
     @Test
-    fun `catalogResourcePaths contains only the manifest itself for an empty roster`() {
-        val paths = GuardianAssets.catalogResourcePaths()
+    fun `catalogResourcePaths lists the manifest then every skill and persona payload`() {
         assertEquals(
-            listOf("/guardian/v1/manifest.json"),
-            paths,
-            "with zero skills/personas/docSnippets, only the manifest path is derived",
+            listOf(
+                "/guardian/v1/manifest.json",
+                "/guardian/v1/skills/android-performance/SKILL.md",
+                "/guardian/v1/skills/android-anr-triage/SKILL.md",
+                "/guardian/v1/skills/android-startup-budget/SKILL.md",
+                "/guardian/v1/skills/android-jank-review/SKILL.md",
+                "/guardian/v1/skills/android-memory-leak-review/SKILL.md",
+                "/guardian/v1/personas/claude/android-performance-guardian.md",
+                "/guardian/v1/personas/codex/android-performance-guardian.toml",
+                "/guardian/v1/personas/claude/anr-auditor.md",
+                "/guardian/v1/personas/codex/anr-auditor.toml",
+                "/guardian/v1/personas/claude/startup-auditor.md",
+                "/guardian/v1/personas/codex/startup-auditor.toml",
+                "/guardian/v1/personas/claude/jank-auditor.md",
+                "/guardian/v1/personas/codex/jank-auditor.toml",
+                "/guardian/v1/personas/claude/leak-auditor.md",
+                "/guardian/v1/personas/codex/leak-auditor.toml",
+                "/guardian/v1/snippets/codex-agents-md.md",
+            ),
+            GuardianAssets.catalogResourcePaths(),
         )
+    }
+
+    @Test
+    fun `every catalog resource path is reachable on the classpath`() {
+        GuardianAssets.catalogResourcePaths().forEach { path ->
+            assertTrue(GuardianAssets.resourceExists(path), "missing embedded resource: $path")
+        }
     }
 
     // ── resourceExists() proves classpath reachability without directory walking ─
